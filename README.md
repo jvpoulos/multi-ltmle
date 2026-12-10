@@ -103,12 +103,13 @@ several machines.
 
 ### 2. Spot checks of single replicates
 
-A single replicate can be re-run without re-running the study, e.g. replicate 7 of the SL run
-(about an hour) or of the LSTM run (about 25 minutes):
+A single replicate can be re-run without re-running the study. Run it together with the
+replicate before it, e.g. replicates 6 and 7 of the SL run (about two hours) or of the LSTM
+run (about 50 minutes), and compare replicate 7:
 
 ```bash
-./run_simulation.sh tmle 3 TRUE 100 "12,24,36" ./outputs/spotcheck_sl 7
-./run_simulation.sh tmle-lstm 3 TRUE 100 "12,24,36" ./outputs/spotcheck_rnn 7
+./run_simulation.sh tmle 3 TRUE 100 "12,24,36" ./outputs/spotcheck_sl 6:7
+./run_simulation.sh tmle-lstm 3 TRUE 100 "12,24,36" ./outputs/spotcheck_rnn 6:7
 ```
 
 ```r
@@ -118,10 +119,25 @@ all.equal(f("outputs/spotcheck_rnn"), f("outputs/rnn_n10000_t12-24-36"))
 ```
 
 All random numbers are seeded by the replicate number r (the simulated data, the learners and
-the cross-validation folds), so a replicate's results do not depend on the other replicates or
-on the order in which they are run. With the SL learners, the results are identical for any
-number of cores of 2 or more; with 1 core, the learners run in the main R process and draw
-different (equally valid) random numbers.
+the cross-validation folds). The simulated data also depend on the random-number generator
+that is in effect when they are drawn: `simLong()` draws the data and then switches R to the
+L'Ecuyer-CMRG generator for the learners (`src/simulation_fns.R`) without switching back. The
+first replicate of an R process is therefore simulated under R's default generator
+(Mersenne-Twister) and every later replicate of that process under L'Ecuyer-CMRG. In both
+published runs, replicate 1 was simulated under Mersenne-Twister and replicates 2 to 100
+under L'Ecuyer-CMRG (the numbers at risk saved in each file identify the generator). A
+replicate above 1 therefore reproduces its published file when it is not the first of its
+process, which is why the spot check above runs replicate 6 first. Run alone, as the first
+of a range of replicates, or as the first replicate after an interrupted run is resumed, it
+is a different and equally valid draw from the same data-generating process.
+
+With the SL learners, the results are identical for any number of cores of 2 or more; with
+1 core, the learners run in the main R process and draw different (equally valid) random
+numbers.
+
+*Corrected in December 2026.* This section used to say that a replicate's results do not
+depend on the other replicates or on the order in which they are run, and gave replicate 7
+run alone as the spot check. The results reported in the paper are not affected.
 
 ### 3. Tables and figures
 
